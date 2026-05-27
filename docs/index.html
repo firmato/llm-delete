@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Chat Bulk Delete — Clear your AI chat history in seconds</title>
+  <meta name="description" content="Select and bulk-delete Notion AI chats and ChatGPT conversations in one click. Press Alt+N to enter selection mode. Free, open source, no permissions required." />
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:   #e03e3e;
+      --accent-h: #c73333;
+      --ink:      #111111;
+      --ink-2:    #444444;
+      --ink-3:    #888888;
+      --rule:     #e8e8e8;
+      --bg:       #ffffff;
+      --bg-2:     #f7f7f6;
+      --radius:   8px;
+      --col:      720px;
+      --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+              Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas,
+              monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout helpers ───────────────────────────────────────────────────── */
+    .wrap {
+      max-width: var(--col);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section { padding: 80px 0; }
+    section + section { border-top: 1px solid var(--rule); }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    p { color: var(--ink-2); }
+
+    /* ── Nav ──────────────────────────────────────────────────────────────── */
+    nav {
+      border-bottom: 1px solid var(--rule);
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+    }
+
+    .nav-inner {
+      max-width: var(--col);
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .nav-logo {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-logo-icon {
+      width: 22px;
+      height: 22px;
+      background: var(--accent);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* trash icon SVG inline */
+    .nav-logo-icon svg { display: block; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.875rem;
+    }
+
+    .nav-links a { color: var(--ink-2); }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+    /* ── Buttons ──────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      border: none;
+      transition: background 120ms ease, opacity 120ms ease;
+      text-decoration: none !important;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-h); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-2);
+      border: 1px solid var(--rule);
+    }
+    .btn-ghost:hover { background: var(--bg-2); color: var(--ink); }
+
+    /* ── Hero ─────────────────────────────────────────────────────────────── */
+    .hero {
+      padding: 96px 0 80px;
+      border-top: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-3);
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-radius: 100px;
+      padding: 4px 12px;
+      margin-bottom: 28px;
+    }
+
+    .hero-badge span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 20px;
+      max-width: 560px;
+    }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      color: var(--ink-2);
+      max-width: 480px;
+      margin-bottom: 36px;
+      line-height: 1.55;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 48px;
+    }
+
+    .hero-platforms {
+      font-size: 0.8rem;
+      color: var(--ink-3);
+      margin-top: 4px;
+    }
+
+    /* Screenshot placeholder */
+    .screenshot-placeholder {
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--ink-3);
+      font-size: 0.85rem;
+    }
+
+    .screenshot-placeholder .ph-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--rule);
+      border-radius: 8px;
+    }
+
+    .screenshot-caption {
+      font-size: 0.8rem;
+      color: var(--ink-3);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    /* ── Steps ────────────────────────────────────────────────────────────── */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      margin-top: 40px;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step h3 { font-size: 1rem; }
+
+    .step-key {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 1px 7px;
+      color: var(--ink);
+    }
+
+    /* ── Features ─────────────────────────────────────────────────────────── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px 40px;
+      margin-top: 40px;
+    }
+
+    .feature {
+      display: flex;
+      gap: 14px;
+    }
+
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1rem;
+    }
+
+    .feature-text h3 { font-size: 0.95rem; color: var(--ink); }
+    .feature-text p { font-size: 0.875rem; margin-top: 2px; }
+
+    /* ── Privacy summary ──────────────────────────────────────────────────── */
+    .privacy-summary {
+      background: var(--bg-2);
+      border-radius: 12px;
+      padding: 40px;
+      margin-top: 40px;
+    }
+
+    .privacy-claims {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .privacy-claim {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .privacy-claim-check {
+      color: #22c55e;
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .privacy-claim-text { font-size: 0.875rem; color: var(--ink-2); }
+    .privacy-claim-text strong { color: var(--ink); font-weight: 600; }
+
+    .privacy-link-line {
+      margin-top: 24px;
+      font-size: 0.875rem;
+      color: var(--ink-3);
+    }
+
+    /* ── Privacy policy ───────────────────────────────────────────────────── */
+    .policy-body {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .policy-section h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .policy-section p {
+      font-size: 0.9rem;
+      line-height: 1.65;
+    }
+
+    .policy-meta {
+      font-size: 0.8rem;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+    }
+
+    /* ── Footer ───────────────────────────────────────────────────────────── */
+    footer {
+      background: var(--bg-2);
+      border-top: 1px solid var(--rule);
+      padding: 40px 0;
+    }
+
+    .footer-inner {
+      max-width: var(--col);
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-left {
+      font-size: 0.85rem;
+      color: var(--ink-3);
+    }
+
+    .footer-left strong { color: var(--ink); font-weight: 600; }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+    }
+
+    .footer-links a { color: var(--ink-3); }
+    .footer-links a:hover { color: var(--ink); text-decoration: none; }
+
+    /* ── Responsive ───────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      section { padding: 56px 0; }
+      .hero { padding: 64px 0 56px; }
+      .steps-grid { grid-template-columns: 1fr; gap: 24px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .privacy-claims { grid-template-columns: 1fr; }
+      .privacy-summary { padding: 28px 24px; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink:   #ececec;
+        --ink-2: #aaaaaa;
+        --ink-3: #666666;
+        --rule:  #2c2c2c;
+        --bg:    #1a1a1a;
+        --bg-2:  #222222;
+      }
+      nav { background: rgba(26,26,26,0.92); }
+      .step-key { background: #2a2a2a; border-color: #333; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation ──────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="#">
+      <div class="nav-logo-icon" aria-hidden="true">
+        <svg width="13" height="14" viewBox="0 0 13 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1.5 3h10M4 3V2a.5.5 0 0 1 .5-.5h4A.5.5 0 0 1 9 2v1M2.5 3l.75 8.5a.5.5 0 0 0 .5.5h5.5a.5.5 0 0 0 .5-.5L10.5 3" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 6.5v4M8 6.5v4" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      LLM Chat Bulk Delete
+    </a>
+    <div class="nav-links">
+      <a href="#how-it-works">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/firmato/llm-delete" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary" href="#" style="padding:7px 14px;font-size:0.8rem;">Add to Chrome</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Hero ────────────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-badge">
+      <span></span>
+      Free &amp; open source
+    </div>
+
+    <h1>Bulk-delete your AI chat history</h1>
+
+    <p class="hero-sub">
+      Select and delete dozens of Notion AI chats or ChatGPT conversations at once.
+      One keyboard shortcut. No setup. No accounts.
+    </p>
+
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="#" aria-label="Add LLM Chat Bulk Delete to Chrome">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="8" cy="8" r="3" fill="currentColor"/>
+          <path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        Add to Chrome
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/firmato/llm-delete" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+        </svg>
+        View source
+      </a>
+    </div>
+
+    <p class="hero-platforms">Works on <strong style="color:var(--ink)">Notion AI</strong> and <strong style="color:var(--ink)">ChatGPT</strong></p>
+
+    <figure style="margin-top:48px;">
+      <div class="screenshot-placeholder">
+        <div class="ph-icon"></div>
+        <span>Screenshot — selection mode active on ChatGPT sidebar</span>
+      </div>
+      <figcaption class="screenshot-caption">
+        Checkboxes appear on every conversation. Select what you want gone, then hit Delete.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ── How it works ─────────────────────────────────────────────────────────── -->
+<section id="how-it-works">
+  <div class="wrap">
+    <h2>Three steps, then done</h2>
+    <p>No menus to hunt through. No clicking 200 times.</p>
+
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-number">1</div>
+        <div>
+          <h3>Press <span class="step-key">Alt+N</span></h3>
+          <p style="font-size:.875rem;margin-top:4px;">Works on any Notion AI or ChatGPT tab. Checkboxes appear instantly on every conversation in the sidebar.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <div>
+          <h3>Check what you want gone</h3>
+          <p style="font-size:.875rem;margin-top:4px;">Tick individual chats, or hit <strong>Select all</strong> to grab every conversation at once. The count updates live.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <div>
+          <h3>Hit Delete selected</h3>
+          <p style="font-size:.875rem;margin-top:4px;">The extension works through the list automatically. Press <span class="step-key">Alt+N</span> again — or Cancel — to exit.</p>
+        </div>
+      </div>
+    </div>
+
+    <figure style="margin-top:48px;">
+      <div class="screenshot-placeholder">
+        <div class="ph-icon"></div>
+        <span>Screenshot — floating toolbar with "Delete selected (12)"</span>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<!-- ── Features ─────────────────────────────────────────────────────────────── -->
+<section id="features">
+  <div class="wrap">
+    <h2>Built to stay out of your way</h2>
+    <p>Everything you need. Nothing you don't.</p>
+
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feature-icon" aria-hidden="true">⌨️</div>
+        <div class="feature-text">
+          <h3>Keyboard-first</h3>
+          <p>Alt+N toggles selection mode. No toolbar icon to click, no popup to open.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon" aria-hidden="true">✓</div>
+        <div class="feature-text">
+          <h3>Select all in one click</h3>
+          <p>The floating toolbar has a Select all button. Clear your entire history with two presses.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon" aria-hidden="true">⚡</div>
+        <div class="feature-text">
+          <h3>Fast on ChatGPT</h3>
+          <p>Calls ChatGPT's API directly instead of clicking through menus — no waiting for animations.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon" aria-hidden="true">🔢</div>
+        <div class="feature-text">
+          <h3>Live count</h3>
+          <p>The delete button shows exactly how many conversations are selected, updating as you check.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon" aria-hidden="true">🔒</div>
+        <div class="feature-text">
+          <h3>No permissions required</h3>
+          <p>The extension requests zero Chrome permissions beyond running on the two sites it supports.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon" aria-hidden="true">📦</div>
+        <div class="feature-text">
+          <h3>Zero configuration</h3>
+          <p>Install it. Press Alt+N. That's it. No settings, no accounts, no onboarding.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Privacy summary ──────────────────────────────────────────────────────── -->
+<section>
+  <div class="wrap">
+    <h2>Private by design</h2>
+    <p>The extension does one thing: delete conversations you choose. It sees nothing else.</p>
+
+    <div class="privacy-summary">
+      <div class="privacy-claims">
+        <div class="privacy-claim">
+          <div class="privacy-claim-check">✓</div>
+          <div class="privacy-claim-text">
+            <strong>No data leaves your browser.</strong><br>
+            All requests go to Notion or ChatGPT directly — never to a third-party server.
+          </div>
+        </div>
+        <div class="privacy-claim">
+          <div class="privacy-claim-check">✓</div>
+          <div class="privacy-claim-text">
+            <strong>Nothing is stored.</strong><br>
+            No chrome.storage, no localStorage, no cookies. State lives in memory only.
+          </div>
+        </div>
+        <div class="privacy-claim">
+          <div class="privacy-claim-check">✓</div>
+          <div class="privacy-claim-text">
+            <strong>No analytics or tracking.</strong><br>
+            No SDKs, no beacons, no telemetry of any kind.
+          </div>
+        </div>
+        <div class="privacy-claim">
+          <div class="privacy-claim-check">✓</div>
+          <div class="privacy-claim-text">
+            <strong>No background process.</strong><br>
+            The extension only runs while you're on a supported tab. It does nothing at all the rest of the time.
+          </div>
+        </div>
+      </div>
+      <p class="privacy-link-line">
+        Read the full <a href="#privacy">privacy policy</a> below, or
+        <a href="https://github.com/firmato/llm-delete" target="_blank" rel="noopener">inspect the source code</a> yourself.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Privacy policy ───────────────────────────────────────────────────────── -->
+<section id="privacy">
+  <div class="wrap">
+    <h2>Privacy Policy</h2>
+    <p class="policy-meta">LLM Chat Bulk Delete &mdash; Last updated: [DATE]</p>
+    <p>
+      LLM Chat Bulk Delete is a free, open-source Chrome extension that lets you
+      select and bulk-delete AI chat conversations on Notion and ChatGPT.
+    </p>
+
+    <div class="policy-body">
+
+      <div class="policy-section">
+        <h3>Data collected</h3>
+        <p>
+          The extension does not collect any data. It does not transmit any information
+          to the developer or to any third party. No personal information, usage data,
+          or analytics are gathered at any time.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>Data stored</h3>
+        <p>
+          The extension stores nothing. It does not use <code>chrome.storage</code>,
+          <code>localStorage</code>, <code>sessionStorage</code>, cookies, or any other
+          persistence mechanism. All runtime state (selected conversations, toolbar
+          visibility) is held in memory only and is discarded when the browser tab
+          is closed or navigated away.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>How the extension works</h3>
+        <p>
+          When you press Alt+N, the extension reads the conversation list from the
+          current page's DOM and injects checkboxes next to each item. No conversation
+          content is read — only what is already visible on screen.
+        </p>
+        <p style="margin-top:8px;">
+          On ChatGPT, to perform a deletion the extension fetches your session token
+          from <code>chatgpt.com/api/auth/session</code> (a same-origin request that
+          stays entirely on ChatGPT's servers) and uses it to call ChatGPT's internal
+          delete API on your behalf. This token is held in memory only and is never
+          written to disk or sent anywhere else.
+        </p>
+        <p style="margin-top:8px;">
+          On Notion, the extension automates the standard UI deletion flow (click the
+          conversation, open its menu, confirm delete). No network requests beyond
+          Notion's own page load are made.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>Permissions</h3>
+        <p>
+          The extension declares <strong>no Chrome permissions</strong>. It runs as a
+          content script on <code>notion.so</code> and <code>chatgpt.com</code> /
+          <code>chat.openai.com</code> only, scoped to those domains by the browser.
+          It cannot access any other tabs, sites, or browser data.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>Third-party services</h3>
+        <p>
+          None. The extension does not include any analytics SDK, crash-reporting
+          library, advertising network, or any other third-party code. The only
+          network requests it makes are to the sites you are already using
+          (Notion or ChatGPT), using your existing authenticated session.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>AI features</h3>
+        <p>
+          The extension does not use AI. It does not send any conversation content
+          to an AI model or external service. "AI" in the product name refers to
+          the AI chat platforms the extension operates on — not to any AI built
+          into the extension itself.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>User control and uninstalling</h3>
+        <p>
+          You can uninstall the extension at any time from
+          <code>chrome://extensions</code>. Uninstalling immediately removes all
+          extension code from your browser. Because the extension stores nothing,
+          there is no data to delete and no account to close.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>Changes to this policy</h3>
+        <p>
+          If this policy changes materially, the updated version will be published
+          at this URL with a new "Last updated" date. Continued use of the extension
+          after an update constitutes acceptance of the revised policy.
+        </p>
+      </div>
+
+      <div class="policy-section">
+        <h3>Contact</h3>
+        <p>
+          Questions about this policy?
+          <a href="mailto:hello@skrabek.com">hello@skrabek.com</a>
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ────────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-left">
+      <strong>LLM Chat Bulk Delete</strong><br>
+      Free, open source, no tracking.
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/firmato/llm-delete" target="_blank" rel="noopener">GitHub</a>
+      <a href="#">Chrome Web Store</a>
+      <a href="#privacy">Privacy Policy</a>
+      <a href="mailto:hello@skrabek.com">hello@skrabek.com</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
